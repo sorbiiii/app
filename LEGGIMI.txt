@@ -1,0 +1,34 @@
+HUD NAVIGATORE — FILE PER GITHUB (tutto nella root, nessuna cartella)
+======================================================================
+
+FILE INCLUSI
+- index.html      → pagina principale dell'app
+- app.js          → logica (geocoding, percorso, GPS, HUD)
+- manifest.json   → rende l'app installabile su Android
+- sw.js           → service worker per funzionamento offline della shell
+- icon-192.png    → icona piccola
+- icon-512.png    → icona grande
+
+COME CARICARLI SU GITHUB
+1. Crea (o apri) il tuo repository su GitHub.
+2. Carica questi 6 file direttamente nella root del repository
+   (Add file → Upload files), senza metterli dentro nessuna sottocartella.
+3. Vai su Settings → Pages del repository.
+4. In "Branch" seleziona il branch principale (es. main) e cartella
+   "/ (root)", poi salva.
+5. GitHub ti darà un link tipo:
+   https://tuonomeutente.github.io/tuorepository/
+   Aprilo da Chrome sul telefono Android.
+
+INSTALLAZIONE SUL TELEFONO
+1. Apri il link con Chrome.
+2. Menu (⋮) → "Aggiungi a schermata Home" (o banner "Installa app").
+3. Conferma: avrai un'icona come una vera app, a schermo intero.
+
+NOTE
+- Il GPS funziona solo su HTTPS: GitHub Pages lo fornisce automaticamente,
+  quindi va bene.
+- Geocoding e percorso usano servizi gratuiti (Photon/OSRM) senza
+  bisogno di API key; per maggiore precisione si possono sostituire
+  con Google Maps/Mapbox modificando le costanti GEOCODE_URL e
+  ROUTE_URL in app.js.
