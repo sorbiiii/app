@@ -1,4 +1,4 @@
-const CACHE = 'hud-nav-v1';
+const CACHE = 'hud-nav-v2';
 const ASSETS = [
   './index.html',
   './app.js',
