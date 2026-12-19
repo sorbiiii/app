@@ -29,6 +29,13 @@ let routeSteps = [];     // lista dei maneuver OSRM
 let currentStepIndex = 0;
 let watchId = null;
 let suggestTimer = null;
+let userLat = null, userLon = null;
+
+// Prende subito la posizione dell'utente per dare priorità ai risultati vicini
+navigator.geolocation.getCurrentPosition((pos) => {
+  userLat = pos.coords.latitude;
+  userLon = pos.coords.longitude;
+}, () => {}, { enableHighAccuracy: false, timeout: 10000 });
 
 // ---------- Geocoding con suggerimenti ----------
 destInput.addEventListener('input', () => {
@@ -41,7 +48,9 @@ destInput.addEventListener('input', () => {
 
 async function fetchSuggestions(q) {
   try {
-    const res = await fetch(GEOCODE_URL + encodeURIComponent(q));
+    let url = GEOCODE_URL + encodeURIComponent(q);
+    if (userLat !== null) url += `&lat=${userLat}&lon=${userLon}&zoom=14`;
+    const res = await fetch(url);
     const data = await res.json();
     suggestionsBox.innerHTML = '';
     (data.features || []).forEach(f => {
@@ -65,23 +74,13 @@ async function fetchSuggestions(q) {
 // ---------- Avvio navigazione ----------
 startBtn.addEventListener('click', async () => {
   if (!selectedDest) {
-    // prova a geocodificare direttamente il testo inserito
-    statusEl.textContent = 'Ricerca destinazione…';
-    const q = destInput.value.trim();
-    if (!q) { statusEl.textContent = 'Inserisci una destinazione.'; return; }
-    try {
-      const res = await fetch(GEOCODE_URL + encodeURIComponent(q));
-      const data = await res.json();
-      if (!data.features || !data.features.length) {
-        statusEl.textContent = 'Destinazione non trovata, riprova.';
-        return;
-      }
-      const f = data.features[0];
-      selectedDest = { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], label: q };
-    } catch (e) {
-      statusEl.textContent = 'Errore di rete durante la ricerca.';
-      return;
+    statusEl.textContent = 'Seleziona una destinazione dall\'elenco qui sopra prima di avviare.';
+    if (!suggestionsBox.innerHTML) {
+      // nessun suggerimento visibile: prova a generarli ora
+      const q = destInput.value.trim();
+      if (q.length >= 3) fetchSuggestions(q);
     }
+    return;
   }
 
   statusEl.textContent = 'Attivazione GPS…';
@@ -102,7 +101,12 @@ async function calculateRoute(lat, lon) {
     const res = await fetch(url);
     const data = await res.json();
     if (data.code !== 'Ok' || !data.routes || !data.routes.length) {
-      statusEl.textContent = 'Impossibile calcolare il percorso.';
+      const motivi = {
+        'NoRoute': 'Nessuna strada trovata tra i due punti (destinazione irraggiungibile in auto).',
+        'NoSegment': 'Uno dei due punti non è vicino a una strada percorribile.',
+        'InvalidQuery': 'Coordinate non valide.'
+      };
+      statusEl.textContent = motivi[data.code] || `Impossibile calcolare il percorso (${data.code || 'errore sconosciuto'}).`;
       startBtn.disabled = false;
       return;
     }
